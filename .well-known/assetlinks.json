@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.habittracker.android",
+      "sha256_cert_fingerprints": [
+        "8605A575C40120972AD50E084E60736FA0596F274FF1AB3CE066AE480901D584"
+      ]
+    }
+  }
+]
