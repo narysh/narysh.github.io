@@ -53,12 +53,24 @@ export default function App() {
     copyTimeout.current = setTimeout(() => setCopyStatus(''), 3500);
   }
 
+  if (location.pathname === '/magic') {
+    return <main className="page-width">
+      <section className="intro" aria-labelledby="magic-title">
+        <p className="eyebrow">/magic</p>
+        <h1 id="magic-title">Magic<span className="name-period">.</span></h1>
+        <p className="intro-text">{language === 'ru' ? 'Здесь скоро появится кое-что интересное.' : 'Something interesting is coming here soon.'}</p>
+        <a className="primary-link" href={language === 'en' ? '/?lang=en' : '/'}>{language === 'ru' ? 'На главную' : 'Back home'}<Arrow /></a>
+      </section>
+    </main>;
+  }
+
   return <>
     <a className="skip-link" href="#main">{t.skip}</a>
     <header className="header page-width">
       <a className="brand" href="#top" aria-label={language === 'ru' ? 'Сергей Нарышев, начало' : 'Sergey Naryshev, home'}><Brand /><span>narysh</span></a>
       <nav aria-label={language === 'ru' ? 'Навигация' : 'Navigation'}>
         {['projects', 'about', 'contact'].map((id, i) => <a key={id} href={`#${id}`}>{t.nav[i]}</a>)}
+        <a href={language === 'en' ? '/magic?lang=en' : '/magic'}>Magic</a>
       </nav>
       <div className="preferences">
         <div className="language-switch" role="group" aria-label="Язык / Language">
