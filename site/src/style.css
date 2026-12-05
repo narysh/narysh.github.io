@@ -189,3 +189,6 @@ a.contact-row:hover > strong, a.contact-row:hover > svg, .mail-row > a:hover { c
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+.intro-links { flex-wrap: wrap; }
+.primary-link:disabled { opacity: .45; cursor: not-allowed; }
+

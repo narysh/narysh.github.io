@@ -18,7 +18,7 @@ function Brand() {
 }
 
 function Magic({ language }: { language: Language }) {
-  const [account, setAccount] = useState<{user: {id: string; name: string} | null; csrf: string | null} | null>(null);
+  const [account, setAccount] = useState<{user: {id: string; name: string; provider: string} | null; csrf: string | null; providers: Record<string, boolean>} | null>(null);
   const [failed, setFailed] = useState(false);
   const ru = language === 'ru';
   useEffect(() => {
@@ -33,7 +33,7 @@ function Magic({ language }: { language: Language }) {
     try {
       const response = await fetch('/auth/logout', {method: 'POST', headers: {'X-CSRF-Token': account?.csrf ?? ''}});
       if (!response.ok) throw new Error('Logout failed');
-      setAccount({user: null, csrf: null});
+      setAccount(previous => previous ? {...previous, user: null, csrf: null} : null);
     } catch { setFailed(true); }
   }
   const authError = new URLSearchParams(location.search).get('auth_error');
@@ -44,17 +44,23 @@ function Magic({ language }: { language: Language }) {
       <div aria-live="polite">
         {account?.user
           ? <p className="intro-text">{ru ? `Привет, ${account.user.name}! Вход выполнен. Самое интересное ещё впереди.` : `Hi, ${account.user.name}! You're signed in. More to come soon.`}</p>
-          : <p className="intro-text">{ru ? 'Войди через Яндекс, чтобы продолжить.' : 'Sign in with Yandex to continue.'}</p>}
+          : <p className="intro-text">{ru ? 'Войди через Яндекс или ВК, чтобы продолжить.' : 'Sign in with Yandex or VK to continue.'}</p>}
         {failed && <p role="alert">{ru ? 'Не удалось связаться с сервером. Обнови страницу и попробуй снова.' : 'Could not reach the server. Reload and try again.'}</p>}
         {authError && !account?.user && <p role="alert">{authError === 'cancelled'
           ? (ru ? 'Вход отменён. Можно попробовать ещё раз.' : 'Sign-in cancelled. You can try again.')
-          : (ru ? 'Яндекс сейчас не ответил. Попробуй войти ещё раз.' : 'Yandex did not respond. Please try again.')}</p>}
+          : (ru ? 'Не удалось войти. Попробуй ещё раз.' : 'Could not sign in. Please try again.')}</p>}
       </div>
       <div className="intro-links">
         {!account && !failed && <span>{ru ? 'Проверяем вход…' : 'Checking sign-in…'}</span>}
         {account && (account.user
           ? <button className="primary-link" type="button" onClick={logout}>{ru ? 'Выйти' : 'Sign out'}<Arrow /></button>
-          : <a className="primary-link" href={ru ? '/auth/yandex' : '/auth/yandex?lang=en'}>{ru ? 'Войти с Яндекс ID' : 'Sign in with Yandex ID'}<Arrow /></a>)}
+          : <>{(['yandex', 'vk'] as const).map(provider => {
+              const label = provider === 'yandex' ? 'Яндекс ID' : 'VK ID';
+              const englishLabel = provider === 'yandex' ? 'Yandex ID' : 'VK ID';
+              return account.providers[provider]
+                ? <a key={provider} className="primary-link" href={`/auth/${provider}${ru ? '' : '?lang=en'}`}>{ru ? `Войти с ${label}` : `Sign in with ${englishLabel}`}<Arrow /></a>
+                : <button key={provider} className="primary-link" type="button" disabled title={ru ? 'Вход пока недоступен' : 'Sign-in is not available yet'}>{ru ? `Войти с ${label}` : `Sign in with ${englishLabel}`}</button>;
+            })}</>)}
         <a className="quiet-link" href={ru ? '/' : '/?lang=en'}>{ru ? 'На главную' : 'Back home'}</a>
       </div>
     </section>
