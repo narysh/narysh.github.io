@@ -1,13 +1,104 @@
 """Flask server for the React portfolio. Build the frontend before starting."""
 
 from pathlib import Path
+import base64
+import hashlib
+import json
+import os
+import secrets
+import time
+from datetime import timedelta
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import URLError
 
-from flask import Flask, send_from_directory
+from dotenv import load_dotenv
+from flask import Flask, abort, jsonify, redirect, request, send_from_directory, session
 
 
-def create_app(build_dir=None):
+def oauth_json(url, *, data=None, headers=None):
+    req = Request(url, data=urlencode(data).encode() if data else None, headers=headers or {})
+    with urlopen(req, timeout=15) as response:
+        return json.load(response)
+
+
+def create_app(build_dir=None, config=None):
+    load_dotenv(Path(__file__).parent / ".env")
     build = Path(build_dir) if build_dir else Path(__file__).parent / "site" / "dist"
     app = Flask(__name__, static_folder=None)
+    app.config.update(
+        SECRET_KEY=os.getenv("FLASK_SECRET_KEY"),
+        YANDEX_CLIENT_ID=os.getenv("YANDEX_CLIENT_ID"),
+        YANDEX_CLIENT_SECRET=os.getenv("YANDEX_CLIENT_SECRET"),
+        YANDEX_REDIRECT_URI=os.getenv("YANDEX_REDIRECT_URI"),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=1),
+    )
+    if config:
+        app.config.update(config)
+
+    @app.get("/auth/yandex")
+    def login():
+        if not all(app.config.get(k) for k in (
+            "SECRET_KEY", "YANDEX_CLIENT_ID", "YANDEX_CLIENT_SECRET", "YANDEX_REDIRECT_URI"
+        )):
+            abort(503, "Yandex login is not configured")
+        state = secrets.token_urlsafe(32)
+        verifier = secrets.token_urlsafe(48)
+        session["oauth"] = {"state": state, "verifier": verifier, "created": time.time(),
+                            "lang": "en" if request.args.get("lang") == "en" else "ru"}
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        return redirect("https://oauth.yandex.ru/authorize?" + urlencode({
+            "response_type": "code", "client_id": app.config["YANDEX_CLIENT_ID"],
+            "redirect_uri": app.config["YANDEX_REDIRECT_URI"], "scope": "login:info",
+            "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
+        }))
+
+    @app.get("/auth/yandex/callback")
+    def callback():
+        pending = session.pop("oauth", None)
+        if (not pending or time.time() - pending["created"] > 600
+                or not secrets.compare_digest(request.args.get("state", "").encode(), pending["state"].encode())):
+            abort(400, "Login expired or invalid. Please try again.")
+        target = "/magic" + ("?lang=en" if pending["lang"] == "en" else "")
+        if request.args.get("error"):
+            return redirect(target + ("&" if "?" in target else "?") + "auth_error=cancelled")
+        code = request.args.get("code")
+        if not code:
+            abort(400, "Missing authorization code")
+        try:
+            token = oauth_json("https://oauth.yandex.ru/token", data={
+                "grant_type": "authorization_code", "code": code,
+                "client_id": app.config["YANDEX_CLIENT_ID"],
+                "client_secret": app.config["YANDEX_CLIENT_SECRET"],
+                "code_verifier": pending["verifier"],
+            })
+            profile = oauth_json("https://login.yandex.ru/info?format=json", headers={
+                "Authorization": "OAuth " + token["access_token"],
+            })
+            user = {"id": str(profile["id"]),
+                    "name": profile.get("display_name") or profile.get("real_name") or profile["login"]}
+        except (URLError, ValueError, KeyError, TypeError):
+            return redirect(target + ("&" if "?" in target else "?") + "auth_error=unavailable")
+        session.clear()
+        session.permanent = True
+        session["user"] = user
+        session["csrf"] = secrets.token_urlsafe(32)
+        return redirect(target)
+
+    @app.get("/api/session")
+    def session_info():
+        return jsonify(user=session.get("user"), csrf=session.get("csrf"))
+
+    @app.post("/auth/logout")
+    def logout():
+        csrf = session.get("csrf")
+        if not csrf or not secrets.compare_digest(request.headers.get("X-CSRF-Token", "").encode(), csrf.encode()):
+            abort(403)
+        session.clear()
+        return "", 204
 
     @app.get("/")
     @app.get("/magic")
@@ -22,14 +113,15 @@ def create_app(build_dir=None):
     @app.get("/robots.txt")
     @app.get("/sitemap.xml")
     def public_file():
-        from flask import request
-
         return send_from_directory(build, request.path.lstrip("/"))
 
     @app.after_request
     def headers(response):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if request.path.startswith(("/auth/", "/api/")):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
     return app

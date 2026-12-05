@@ -36,7 +36,7 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(icon.status_code, 200)
 
     def test_unknown_paths_and_private_files_are_not_served(self):
-        for path in ("/missing", "/assets/missing.js", "/app.py", "/.git/config",
+        for path in ("/missing", "/assets/missing.js", "/app.py", "/.git/config", "/.env",
                      "/assets/../../secret.txt", "/assets/%2e%2e/%2e%2e/secret.txt"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 404)
