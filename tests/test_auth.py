@@ -53,7 +53,7 @@ class AuthTests(unittest.TestCase):
         response = self.client.get(callback)
         self.assertEqual(response.location, "/magic?lang=en")
         account = self.client.get("/api/session").json
-        self.assertEqual(account["user"], {"id": "42", "name": "Test User", "provider": "yandex"})
+        self.assertEqual(account["user"], {"id": "42", "name": "Test User"})
         with self.client.session_transaction() as session:
             self.assertNotIn("private-test-token", str(dict(session)))
             self.assertNotIn("oauth", session)

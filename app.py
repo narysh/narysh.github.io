@@ -31,8 +31,6 @@ def create_app(build_dir=None, config=None):
         YANDEX_CLIENT_ID=os.getenv("YANDEX_CLIENT_ID"),
         YANDEX_CLIENT_SECRET=os.getenv("YANDEX_CLIENT_SECRET"),
         YANDEX_REDIRECT_URI=os.getenv("YANDEX_REDIRECT_URI"),
-        VK_CLIENT_ID=os.getenv("VK_CLIENT_ID"),
-        VK_REDIRECT_URI=os.getenv("VK_REDIRECT_URI"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1",
@@ -41,45 +39,27 @@ def create_app(build_dir=None, config=None):
     if config:
         app.config.update(config)
 
-    def provider_enabled(provider):
-        prefix = provider.upper()
-        keys = ["SECRET_KEY", f"{prefix}_CLIENT_ID", f"{prefix}_REDIRECT_URI"]
-        if provider == "yandex":
-            keys.append("YANDEX_CLIENT_SECRET")
-        return all(app.config.get(k) for k in keys)
-
-    @app.get("/auth/yandex", defaults={"provider": "yandex"})
-    @app.get("/auth/vk", defaults={"provider": "vk"})
-    def login(provider):
-        if provider not in ("yandex", "vk"):
-            abort(404)
-        if not provider_enabled(provider):
-            abort(503, "Login provider is not configured")
-        prefix = provider.upper()
+    @app.get("/auth/yandex")
+    def login():
+        if not all(app.config.get(k) for k in (
+            "SECRET_KEY", "YANDEX_CLIENT_ID", "YANDEX_CLIENT_SECRET", "YANDEX_REDIRECT_URI"
+        )):
+            abort(503, "Yandex login is not configured")
         state = secrets.token_urlsafe(32)
         verifier = secrets.token_urlsafe(48)
-        session["oauth"] = {"provider": provider, "state": state, "verifier": verifier, "created": time.time(),
+        session["oauth"] = {"state": state, "verifier": verifier, "created": time.time(),
                             "lang": "en" if request.args.get("lang") == "en" else "ru"}
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-        params = {
-            "response_type": "code", "client_id": app.config[f"{prefix}_CLIENT_ID"],
-            "redirect_uri": app.config[f"{prefix}_REDIRECT_URI"],
-            "state": state, "code_challenge": challenge,
-            "code_challenge_method": "S256" if provider == "yandex" else "s256",
-        }
-        if provider == "yandex":
-            params["scope"] = "login:info"
-        # VK ID supplies basic profile information without optional email/phone scopes.
-        endpoint = "https://oauth.yandex.ru/authorize" if provider == "yandex" else "https://id.vk.ru/authorize"
-        return redirect(endpoint + "?" + urlencode(params))
+        return redirect("https://oauth.yandex.ru/authorize?" + urlencode({
+            "response_type": "code", "client_id": app.config["YANDEX_CLIENT_ID"],
+            "redirect_uri": app.config["YANDEX_REDIRECT_URI"], "scope": "login:info",
+            "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
+        }))
 
-    @app.get("/auth/yandex/callback", defaults={"provider": "yandex"})
-    @app.get("/auth/vk/callback", defaults={"provider": "vk"})
-    def callback(provider):
-        if provider not in ("yandex", "vk"):
-            abort(404)
+    @app.get("/auth/yandex/callback")
+    def callback():
         pending = session.pop("oauth", None)
-        if (not pending or pending.get("provider") != provider or time.time() - pending["created"] > 600
+        if (not pending or time.time() - pending["created"] > 600
                 or not secrets.compare_digest(request.args.get("state", "").encode(), pending["state"].encode())):
             abort(400, "Login expired or invalid. Please try again.")
         target = "/magic" + ("?lang=en" if pending["lang"] == "en" else "")
@@ -88,37 +68,18 @@ def create_app(build_dir=None, config=None):
         code = request.args.get("code")
         if not code:
             abort(400, "Missing authorization code")
-        if provider == "vk" and not request.args.get("device_id"):
-            abort(400, "Missing VK device identifier")
         try:
-            if provider == "yandex":
-                token = oauth_json("https://oauth.yandex.ru/token", data={
-                    "grant_type": "authorization_code", "code": code,
-                    "client_id": app.config["YANDEX_CLIENT_ID"],
-                    "client_secret": app.config["YANDEX_CLIENT_SECRET"],
-                    "code_verifier": pending["verifier"],
-                })
-                profile = oauth_json("https://login.yandex.ru/info?format=json", headers={
-                    "Authorization": "OAuth " + token["access_token"],
-                })
-                user = {"id": str(profile["id"]),
-                        "name": profile.get("display_name") or profile.get("real_name") or profile["login"]}
-            else:
-                token = oauth_json("https://id.vk.ru/oauth2/auth", data={
-                    "grant_type": "authorization_code", "code": code,
-                    "client_id": app.config["VK_CLIENT_ID"],
-                    "redirect_uri": app.config["VK_REDIRECT_URI"],
-                    "device_id": request.args["device_id"],
-                    "code_verifier": pending["verifier"], "state": pending["state"],
-                })
-                if not secrets.compare_digest(str(token["state"]).encode(), pending["state"].encode()):
-                    raise ValueError("Invalid VK token response state")
-                profile = oauth_json("https://id.vk.ru/oauth2/user_info", data={
-                    "client_id": app.config["VK_CLIENT_ID"], "access_token": token["access_token"],
-                })["user"]
-                user = {"id": str(profile["user_id"]),
-                        "name": " ".join(filter(None, [profile.get("first_name"), profile.get("last_name")])) or "VK user"}
-            user["provider"] = provider
+            token = oauth_json("https://oauth.yandex.ru/token", data={
+                "grant_type": "authorization_code", "code": code,
+                "client_id": app.config["YANDEX_CLIENT_ID"],
+                "client_secret": app.config["YANDEX_CLIENT_SECRET"],
+                "code_verifier": pending["verifier"],
+            })
+            profile = oauth_json("https://login.yandex.ru/info?format=json", headers={
+                "Authorization": "OAuth " + token["access_token"],
+            })
+            user = {"id": str(profile["id"]),
+                    "name": profile.get("display_name") or profile.get("real_name") or profile["login"]}
         except (URLError, ValueError, KeyError, TypeError):
             return redirect(target + ("&" if "?" in target else "?") + "auth_error=unavailable")
         session.clear()
@@ -129,8 +90,7 @@ def create_app(build_dir=None, config=None):
 
     @app.get("/api/session")
     def session_info():
-        return jsonify(user=session.get("user"), csrf=session.get("csrf"),
-                       providers={name: provider_enabled(name) for name in ("yandex", "vk")})
+        return jsonify(user=session.get("user"), csrf=session.get("csrf"))
 
     @app.post("/auth/logout")
     def logout():
