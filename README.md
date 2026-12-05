@@ -22,7 +22,17 @@ npm.cmd --prefix site run build
 Для разработки Python можно добавить `--debug` к команде Flask.
 
 Маршруты: `/` — визитка, `/magic` — отдельная страница-заготовка.
-Авторизация и эффект на `/magic` пока не реализованы.
+Вход через Яндекс подключается через `.env` (см. `.env.example`).
+Создайте приложение для авторизации в Яндекс OAuth с правом `login:info`.
+Укажите тот же Redirect URI в кабинете и в `.env`.
+Задайте случайный `FLASK_SECRET_KEY`, например с помощью
+`.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"`.
+`.env` содержит секреты и исключён из Git. Эффект на `/magic` пока не реализован.
+
+Вход использует authorization code, PKCE и одноразовый `state` (10 минут).
+В сессии сохраняются только ID, имя и CSRF-токен для выхода;
+OAuth-токен после запроса профиля не сохраняется.
+При публикации укажите HTTPS Redirect URI и `COOKIE_SECURE=1`.
 
 Для запуска без сервера разработки Flask (Waitress работает и в Windows):
 

@@ -17,6 +17,50 @@ function Brand() {
   return <span className="brand-mark" aria-hidden="true">n<span>/</span></span>;
 }
 
+function Magic({ language }: { language: Language }) {
+  const [account, setAccount] = useState<{user: {id: string; name: string} | null; csrf: string | null} | null>(null);
+  const [failed, setFailed] = useState(false);
+  const ru = language === 'ru';
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/session', {signal: controller.signal, cache: 'no-store'})
+      .then(response => { if (!response.ok) throw new Error('Session unavailable'); return response.json(); })
+      .then(setAccount)
+      .catch(error => { if (error.name !== 'AbortError') setFailed(true); });
+    return () => controller.abort();
+  }, []);
+  async function logout() {
+    try {
+      const response = await fetch('/auth/logout', {method: 'POST', headers: {'X-CSRF-Token': account?.csrf ?? ''}});
+      if (!response.ok) throw new Error('Logout failed');
+      setAccount({user: null, csrf: null});
+    } catch { setFailed(true); }
+  }
+  const authError = new URLSearchParams(location.search).get('auth_error');
+  return <main className="page-width">
+    <section className="intro" aria-labelledby="magic-title">
+      <p className="eyebrow">/magic</p>
+      <h1 id="magic-title">Magic<span className="name-period">.</span></h1>
+      <div aria-live="polite">
+        {account?.user
+          ? <p className="intro-text">{ru ? `Привет, ${account.user.name}! Вход выполнен. Самое интересное ещё впереди.` : `Hi, ${account.user.name}! You're signed in. More to come soon.`}</p>
+          : <p className="intro-text">{ru ? 'Войди через Яндекс, чтобы продолжить.' : 'Sign in with Yandex to continue.'}</p>}
+        {failed && <p role="alert">{ru ? 'Не удалось связаться с сервером. Обнови страницу и попробуй снова.' : 'Could not reach the server. Reload and try again.'}</p>}
+        {authError && !account?.user && <p role="alert">{authError === 'cancelled'
+          ? (ru ? 'Вход отменён. Можно попробовать ещё раз.' : 'Sign-in cancelled. You can try again.')
+          : (ru ? 'Яндекс сейчас не ответил. Попробуй войти ещё раз.' : 'Yandex did not respond. Please try again.')}</p>}
+      </div>
+      <div className="intro-links">
+        {!account && !failed && <span>{ru ? 'Проверяем вход…' : 'Checking sign-in…'}</span>}
+        {account && (account.user
+          ? <button className="primary-link" type="button" onClick={logout}>{ru ? 'Выйти' : 'Sign out'}<Arrow /></button>
+          : <a className="primary-link" href={ru ? '/auth/yandex' : '/auth/yandex?lang=en'}>{ru ? 'Войти с Яндекс ID' : 'Sign in with Yandex ID'}<Arrow /></a>)}
+        <a className="quiet-link" href={ru ? '/' : '/?lang=en'}>{ru ? 'На главную' : 'Back home'}</a>
+      </div>
+    </section>
+  </main>;
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>(() => {
     const query = new URLSearchParams(location.search).get('lang');
@@ -54,14 +98,7 @@ export default function App() {
   }
 
   if (location.pathname === '/magic') {
-    return <main className="page-width">
-      <section className="intro" aria-labelledby="magic-title">
-        <p className="eyebrow">/magic</p>
-        <h1 id="magic-title">Magic<span className="name-period">.</span></h1>
-        <p className="intro-text">{language === 'ru' ? 'Здесь скоро появится кое-что интересное.' : 'Something interesting is coming here soon.'}</p>
-        <a className="primary-link" href={language === 'en' ? '/?lang=en' : '/'}>{language === 'ru' ? 'На главную' : 'Back home'}<Arrow /></a>
-      </section>
-    </main>;
+    return <Magic language={language} />;
   }
 
   return <>
