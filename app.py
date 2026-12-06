@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import secrets
+import sqlite3
 import time
 from datetime import timedelta
 from urllib.parse import urlencode
@@ -35,6 +36,7 @@ def create_app(build_dir=None, config=None):
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1",
         PERMANENT_SESSION_LIFETIME=timedelta(days=1),
+        MAGIC_DATABASE=str(Path(app.instance_path) / "magic.sqlite3"),
     )
     if config:
         app.config.update(config)
@@ -91,6 +93,47 @@ def create_app(build_dir=None, config=None):
     @app.get("/api/session")
     def session_info():
         return jsonify(user=session.get("user"), csrf=session.get("csrf"))
+
+    def magic_database():
+        path = Path(app.config["MAGIC_DATABASE"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path, timeout=5)
+        db.execute("CREATE TABLE IF NOT EXISTS magic_choices ("
+                   "user_id TEXT PRIMARY KEY, choice TEXT NOT NULL CHECK(choice IN ('red', 'blue')), "
+                   "chosen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+        return db
+
+    @app.get("/api/magic")
+    def magic_state():
+        if not session.get("user"):
+            return jsonify(error="authentication_required"), 401
+        db = magic_database()
+        try:
+            row = db.execute("SELECT choice FROM magic_choices WHERE user_id = ?",
+                             (session["user"]["id"],)).fetchone()
+        finally:
+            db.close()
+        return jsonify(user=session["user"], csrf=session.get("csrf"), previous_choice=row[0] if row else None)
+
+    @app.post("/api/magic/choice")
+    def magic_choice():
+        if not session.get("user"):
+            return jsonify(error="authentication_required"), 401
+        csrf = session.get("csrf")
+        if not csrf or not secrets.compare_digest(request.headers.get("X-CSRF-Token", "").encode(), csrf.encode()):
+            abort(403)
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or data.get("choice") not in ("red", "blue"):
+            return jsonify(error="invalid_choice"), 400
+        db = magic_database()
+        try:
+            with db:
+                db.execute("INSERT INTO magic_choices(user_id, choice) VALUES (?, ?) "
+                           "ON CONFLICT(user_id) DO UPDATE SET choice = excluded.choice, chosen_at = CURRENT_TIMESTAMP",
+                           (session["user"]["id"], data["choice"]))
+        finally:
+            db.close()
+        return jsonify(choice=data["choice"])
 
     @app.post("/auth/logout")
     def logout():
