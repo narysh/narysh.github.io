@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { content, email, type Language } from './content';
+import MatrixExperience from './MatrixExperience';
 
 type Theme = 'dark' | 'light';
 
@@ -18,13 +19,13 @@ function Brand() {
 }
 
 function Magic({ language }: { language: Language }) {
-  const [account, setAccount] = useState<{user: {id: string; name: string} | null; csrf: string | null} | null>(null);
+  const [account, setAccount] = useState<{user: {id: string; name: string} | null; csrf: string | null; previous_choice?: 'red' | 'blue' | null} | null>(null);
   const [failed, setFailed] = useState(false);
   const ru = language === 'ru';
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/session', {signal: controller.signal, cache: 'no-store'})
-      .then(response => { if (!response.ok) throw new Error('Session unavailable'); return response.json(); })
+    fetch('/api/magic', {signal: controller.signal, cache: 'no-store'})
+      .then(response => { if (response.status === 401) return {user: null, csrf: null}; if (!response.ok) throw new Error('Session unavailable'); return response.json(); })
       .then(setAccount)
       .catch(error => { if (error.name !== 'AbortError') setFailed(true); });
     return () => controller.abort();
@@ -36,6 +37,10 @@ function Magic({ language }: { language: Language }) {
       setAccount({user: null, csrf: null});
     } catch { setFailed(true); }
   }
+  if (account?.user) return <MatrixExperience language={language} name={account.user.name} csrf={account.csrf ?? ''} previousChoice={account.previous_choice ?? null} onLogout={logout}>
+    <App profileOnly />
+    {failed && <p role="alert">{ru ? 'Не удалось выйти. Попробуй ещё раз.' : 'Could not sign out. Please try again.'}</p>}
+  </MatrixExperience>;
   const authError = new URLSearchParams(location.search).get('auth_error');
   return <main className="page-width">
     <section className="intro" aria-labelledby="magic-title">
@@ -61,7 +66,7 @@ function Magic({ language }: { language: Language }) {
   </main>;
 }
 
-export default function App() {
+export default function App({ profileOnly = false }: { profileOnly?: boolean }) {
   const [language, setLanguage] = useState<Language>(() => {
     const query = new URLSearchParams(location.search).get('lang');
     return query === 'en' ? 'en' : 'ru';
@@ -97,7 +102,7 @@ export default function App() {
     copyTimeout.current = setTimeout(() => setCopyStatus(''), 3500);
   }
 
-  if (location.pathname === '/magic') {
+  if (location.pathname === '/magic' && !profileOnly) {
     return <Magic language={language} />;
   }
 
