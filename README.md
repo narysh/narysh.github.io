@@ -2,6 +2,26 @@
 
 [Сайт](https://narysh.github.io/)
 
+[Версия с Flask и Magic](https://narysh-magic.onrender.com/)
+
+## Размещение на Render
+
+Отдельный бесплатный Docker-сервис `narysh-magic` собирает ветку `magic-matrix`.
+`main` и GitHub Pages не меняются. Dockerfile собирает React через Node.js,
+затем запускает Flask через Waitress на порту из переменной `PORT`.
+`render.yaml` содержит настройки для повторного развёртывания через Blueprint.
+
+В Render Environment заданы `FLASK_SECRET_KEY`, `YANDEX_CLIENT_ID`,
+`YANDEX_CLIENT_SECRET` и `YANDEX_REDIRECT_URI`. Секреты не хранятся в Git.
+Redirect URI: `https://narysh-magic.onrender.com/auth/yandex/callback`.
+Этот адрес также добавлен в Яндекс OAuth; локальный адрес сохранён.
+Контейнер включает `COOKIE_SECURE=1` для HTTPS.
+
+Бесплатный Render засыпает после 15 минут простоя; пробуждение занимает около
+минуты. SQLite в этой конфигурации временная: выбор пользователей теряется при
+перезапуске, засыпании или новом развёртывании. Для постоянной памяти нужна
+внешняя база либо постоянный диск на другом тарифе.
+
 React, TypeScript и Vite. Два проекта, контакты, русский и английский языки,
 светлая и тёмная темы. Исходники находятся в `site/`.
 
