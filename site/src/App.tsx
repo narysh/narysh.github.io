@@ -38,8 +38,9 @@ function Magic({ language }: { language: Language }) {
     } catch { setFailed(true); }
   }
   if (account?.user) return <MatrixExperience language={language} name={account.user.name} csrf={account.csrf ?? ''} previousChoice={account.previous_choice ?? null} onLogout={logout}>
-    <App profileOnly />
+    {blueFlash => <><App profileOnly magicEcho={blueFlash} />
     {failed && <p role="alert">{ru ? 'Не удалось выйти. Попробуй ещё раз.' : 'Could not sign out. Please try again.'}</p>}
+    </>}
   </MatrixExperience>;
   const authError = new URLSearchParams(location.search).get('auth_error');
   return <main className="page-width">
@@ -66,7 +67,7 @@ function Magic({ language }: { language: Language }) {
   </main>;
 }
 
-export default function App({ profileOnly = false }: { profileOnly?: boolean }) {
+export default function App({ profileOnly = false, magicEcho = false }: { profileOnly?: boolean; magicEcho?: boolean }) {
   const [language, setLanguage] = useState<Language>(() => {
     const query = new URLSearchParams(location.search).get('lang');
     return query === 'en' ? 'en' : 'ru';
@@ -125,7 +126,7 @@ export default function App({ profileOnly = false }: { profileOnly?: boolean }) 
     <main id="main" className="page-width">
       <section className="intro" id="top" aria-labelledby="intro-title">
         <div className="intro-main">
-          <p className="eyebrow"><span />{t.eyebrow}</p>
+          <p className={`eyebrow${magicEcho ? ' matrix-echo-text' : ''}`}><span />{magicEcho ? (language === 'ru' ? 'Ты сделал свой выбор.' : 'You made your choice.') : t.eyebrow}</p>
           <h1 id="intro-title">{t.firstName}<br /><span>{t.lastName}</span><span className="name-period">.</span></h1>
           <p className="intro-text">{t.intro}</p>
           <div className="intro-links"><a className="primary-link" href="#contact">{t.write}<Arrow /></a><a className="quiet-link" href="https://github.com/narysh" target="_blank" rel="noreferrer">GitHub<Arrow diagonal /></a></div>

@@ -1,0 +1,101 @@
+/* The profile, corridor and room share one continuous camera journey. */
+.matrix-phase-wake .matrix-original {
+  visibility: visible; position: fixed; inset: 0; z-index: 102;
+  pointer-events: none; overflow: hidden; background: var(--background);
+  transform-origin: 50% 42%; animation: matrix-page-passage 2.4s cubic-bezier(.7,0,.2,1) both;
+}
+.matrix-phase-wake .matrix-original .intro h1 { color: #a6ffbe; text-shadow: 3px 0 #ff465e70, -3px 0 #00ffad80; }
+.matrix-phase-wake .matrix-original .intro-text { color: #55d984; }
+.matrix-phase-wake .matrix-original::after {
+  content: '0101  ア イ ウ  1010  /  0011  カ キ ク  0101'; position: absolute; inset: 0;
+  color: #74ffa2; background: repeating-linear-gradient(0deg,#032a1699 0 1px,transparent 1px 5px);
+  font: 20px/2 monospace; letter-spacing: 12px; word-break: break-all;
+  mix-blend-mode: screen; animation: matrix-code-surface 2.4s both;
+}
+@keyframes matrix-page-passage {
+  0% { transform: perspective(900px) translateZ(0); opacity: 1; clip-path: inset(0); }
+  24% { transform: perspective(900px) rotateX(3deg) rotateY(-5deg) scale(.96); filter: contrast(1.6); clip-path: inset(0); }
+  48% { transform: perspective(900px) rotateX(7deg) rotateY(5deg) scale(1.08); opacity: .9; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 52%,44% 52%,44% 32%,56% 32%,56% 68%,44% 68%,44% 52%,0 52%); }
+  82%,100% { transform: perspective(900px) translateZ(650px) rotateX(-4deg); opacity: 0; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 52%,12% 52%,12% 0,88% 0,88% 100%,12% 100%,12% 52%,0 52%); }
+}
+@keyframes matrix-code-surface { 0% {opacity:0} 22%{opacity:.9} 45%{opacity:.4} 64%,100%{opacity:1} }
+.matrix-wake-message { top: 76%; animation: matrix-wake-caption 2.4s both; }
+@keyframes matrix-wake-caption { 0%,35%{opacity:0} 55%,80%{opacity:1} 100%{opacity:0} }
+.matrix-camera { position: absolute; inset: -2%; perspective: 700px; transform-style: preserve-3d; transform: translate(var(--look-x,0px),var(--look-y,0px)); transition: transform 1.2s ease-out; }
+.matrix-floor,.matrix-ceiling,.matrix-wall,.matrix-overhead-light,.matrix-floor-beam {pointer-events:none}
+.matrix-corridor { background: radial-gradient(ellipse at 50% 47%,#14231c,#040a07 42%,#000 85%); }
+.matrix-phase-corridor .matrix-corridor { animation: matrix-dolly 9s ease-out both; }
+@keyframes matrix-dolly { from{transform:scale(.94)} to{transform:scale(1.04)} }
+.matrix-floor,.matrix-ceiling { background-image: linear-gradient(#33483b44 1px,transparent 1px),linear-gradient(90deg,#33483b44 1px,transparent 1px); background-size: 110px 110px; }
+.matrix-wall { background: repeating-linear-gradient(90deg,transparent 0 130px,#46554a22 130px 132px),linear-gradient(90deg,#010302,#101a14); }
+.matrix-overhead-light { position: absolute; top: 15%; left: 44%; width: 12%; height: 3px; background: #d7ecdf; box-shadow: 0 0 15px #c6ffe080,0 30px 90px 20px #c6ffe018; }
+.matrix-floor-beam { position: absolute; top: 60%; left: 34%; width: 32%; height: 44%; background: linear-gradient(#e4fff136,transparent); clip-path: polygon(40% 0,60% 0,100% 100%,0 100%); opacity: .35; }
+.matrix-door-frame { border-color:#698674; box-shadow: 0 0 3px #a4d5b9,0 0 75px #d1ffe81c; background:#edfff3; }
+.matrix-door { background:linear-gradient(100deg,#090e0b,#17221b 70%,#1d2921); }
+.matrix-door-light { background:#f0fff4; box-shadow:0 0 110px #d8ffe78c; }
+.matrix-door-label { color:#b5c8bc; }
+.matrix-fog { position:absolute; pointer-events:none; inset:55% -20% -15%; background:radial-gradient(ellipse at 40% 65%,#90b49c24,transparent 60%); animation:matrix-fog-drift 18s ease-in-out infinite alternate; }
+@keyframes matrix-fog-drift { from{transform:translateX(-6%)} to{transform:translateX(6%)} }
+.matrix-corridor-caption span {font-size:14px;color:#859b8c}
+.matrix-corridor-caption p {font-size:20px}
+.matrix-phase-crossing .matrix-corridor {animation:matrix-cross-door 1.5s cubic-bezier(.65,0,.3,1) both;transform-origin:50% 52%}
+.matrix-phase-crossing .matrix-rain {animation:matrix-rain-out .7s both}
+@keyframes matrix-cross-door {to{transform:scale(6);filter:brightness(3)}}
+@keyframes matrix-rain-out {to{opacity:0}}
+.matrix-white-flash {position:absolute;inset:0;z-index:9;background:#f5f5f2;pointer-events:none;animation:matrix-flash-in 1.5s both}
+@keyframes matrix-flash-in {0%,35%{opacity:0}100%{opacity:1}}
+.matrix-white-room {position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#fff 10%,#f4f4f0 55%,#dedfd9 100%);color:#29312c;animation:matrix-room-reveal 1.2s both}
+.matrix-phase-inside .matrix-screen {background:#f5f5f2}
+@keyframes matrix-room-reveal {from{opacity:0;filter:brightness(1.2)}to{opacity:1;filter:brightness(1)}}
+.matrix-room-horizon {position:absolute;inset:52% 0 0;background:linear-gradient(#e3e5df66,transparent 30%);border-top:1px solid #c8cdc433;mask-image:linear-gradient(90deg,transparent,#000,transparent)}
+.matrix-room-set {position:absolute;left:50%;top:48%;width:720px;height:370px;transform:translate(-50%,-50%);transform-origin:70% 40%;transition:transform 2s cubic-bezier(.2,.7,.2,1)}
+.matrix-room-near .matrix-room-set {transform:translate(-71%,-43%) scale(1.65)}
+.matrix-room-near .matrix-armchair {opacity:0}
+.matrix-tv-neck,.matrix-tv-base {transition:opacity 1s}
+.matrix-room-near .matrix-tv-neck,.matrix-room-near .matrix-tv-base {opacity:0}
+.matrix-armchair {position:absolute;left:55px;top:105px;width:240px;height:235px;transform:rotate(-5deg);filter:drop-shadow(0 22px 14px #35372d33);transition:opacity 1.2s}
+.matrix-chair-back {position:absolute;left:28px;top:0;width:180px;height:165px;border-radius:48px 48px 24px 24px;background:linear-gradient(100deg,#291317,#612b31 24%,#542128 65%,#220d11);box-shadow:inset 4px 3px 8px #ae626944,inset -7px -9px 15px #12070a;border:2px solid #351217}
+.matrix-chair-back::after{content:'';position:absolute;inset:24px 22px 30px;border-radius:25px;border:1px solid #a369632a;box-shadow:inset 0 0 15px #1c080a66}
+.matrix-chair-seat {position:absolute;left:27px;top:140px;width:185px;height:55px;border-radius:17px 17px 23px 23px;background:linear-gradient(#74383e,#3c171d);box-shadow:0 10px 0 #281015,inset 0 3px 5px #ab626955}
+.matrix-chair-arm {position:absolute;top:87px;width:43px;height:110px;border-radius:27px 24px 18px 18px;background:linear-gradient(100deg,#2c1015,#6d3239 45%,#38151b);box-shadow:inset 2px 3px 4px #a5666244}
+.matrix-chair-arm-left{left:0}.matrix-chair-arm-right{right:0}
+.matrix-chair-foot{position:absolute;top:204px;left:48px;width:145px;height:12px;background:linear-gradient(90deg,#151817,#8c918d,#282b29);border-radius:50%;box-shadow:0 8px 13px #0003}
+.matrix-tv-station {position:absolute;left:380px;top:45px;width:260px;filter:drop-shadow(0 24px 14px #35372d2a)}
+.matrix-crt {position:relative;display:block;width:260px;height:210px;padding:17px 33px 21px 16px;border:1px solid #777d74;border-radius:22px 24px 16px 16px;background:linear-gradient(120deg,#5a6058,#a0a397 35%,#71796d 70%,#3c443c);box-shadow:inset 2px 2px 2px #e6e9d8,6px 6px 0 #444c42,8px 9px 0 #303930;transform:rotateY(-7deg);text-align:left;transition:box-shadow .3s}
+.matrix-crt:not(:disabled):hover {box-shadow:inset 2px 2px 2px #e6e9d8,6px 6px 0 #444c42,0 0 30px #77b89444}
+.matrix-crt:disabled {cursor:default}
+.matrix-crt-glass {position:relative;display:flex;width:100%;height:100%;overflow:hidden;align-items:center;border:6px solid #242e28;border-radius:45% / 10%;background:radial-gradient(ellipse,#163927,#05140b);box-shadow:inset 0 0 30px #000}
+.matrix-crt-glass::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:repeating-linear-gradient(0deg,#0003 0 1px,transparent 1px 3px),linear-gradient(135deg,#fff1,transparent 40%);box-shadow:inset 0 0 20px #0009}
+.matrix-crt-content{display:flex;flex-direction:column;gap:12px;width:100%;padding:14px;color:#9cf4b4;text-shadow:0 0 7px #65ff8c66;font:11px/1.5 'Courier New',monospace}
+.matrix-crt-content strong{font-size:16px;line-height:1.4;font-weight:400;overflow-wrap:anywhere}
+.matrix-crt-label{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.matrix-crt-content>span:not(.matrix-crt-label){font-size:10px}
+.matrix-crt-cursor{animation:matrix-blink 1s steps(1) infinite}
+.matrix-tv-controls{position:absolute;right:9px;top:24px;display:flex;flex-direction:column;gap:13px}
+.matrix-tv-controls i{display:block;width:15px;height:15px;border-radius:50%;background:linear-gradient(120deg,#252e26,#858d7e);border:1px solid #b0b6a6}
+.matrix-tv-controls>span{width:3px;height:3px;margin:48px auto 0;border-radius:50%;background:#a7f69a;box-shadow:0 0 4px #8f6}
+.matrix-tv-neck{width:12px;height:72px;margin:0 auto;background:linear-gradient(90deg,#414d44,#b3bbae,#455247)}
+.matrix-tv-base{width:130px;height:11px;margin:0 auto;background:linear-gradient(#9ea99d,#454e44);border-radius:50%;box-shadow:0 5px 8px #0002}
+.matrix-room-caption {position:absolute;left:24px;right:24px;bottom:15%;text-align:center}
+.matrix-room-caption p{font:400 18px/1.5 'Courier New',monospace;color:#4c574d;margin-bottom:20px}
+.matrix-room-caption .matrix-home{display:inline-block;font-size:14px;border-bottom:1px solid #a4b09f;padding:8px 0;color:#3b4d3e}
+.matrix-phase-inside .matrix-top {color:#465649}.matrix-phase-inside .matrix-top button{color:#465649;font-size:14px}
+.matrix-phase-inside .matrix-top-slash{color:#50795c}.matrix-phase-inside .matrix-top small{color:#788474}
+.matrix-phase-inside .matrix-bottom{color:#697565;background:none;font-size:12px}.matrix-phase-inside .matrix-bottom button,.matrix-phase-inside .matrix-bottom a{color:#394e3d;font-size:12px}
+.matrix-phase-inside .matrix-scanlines{display:none}
+.matrix-echo-text{animation:matrix-echo 1.4s steps(1) both}
+@keyframes matrix-echo{0%,15%,24%,60%,100%{transform:none;filter:none}12%,22%{transform:translateX(3px);filter:blur(.5px)}62%{transform:translateX(-2px)}}
+@media(max-width:600px){
+  .matrix-room-set{width:720px;transform:translate(-50%,-50%) scale(.53)}
+  .matrix-room-near .matrix-room-set{transform:translate(-71%,-48%) scale(.95)}
+  .matrix-room-caption{bottom:19%}.matrix-room-caption p{font-size:16px}
+  .matrix-corridor-caption span{font-size:12px}.matrix-overhead-light{top:12%}
+  .matrix-phase-inside .matrix-bottom{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .matrix-phase-wake .matrix-original{animation:matrix-rain-out .3s both}
+  .matrix-phase-wake .matrix-original::after{animation:none;opacity:0}
+  .matrix-phase-crossing .matrix-corridor{animation:matrix-rain-out .3s both}
+  .matrix-phase-corridor .matrix-corridor,.matrix-fog,.matrix-echo-text{animation:none}
+  .matrix-camera,.matrix-room-set{transition:none}
+}
