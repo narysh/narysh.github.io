@@ -143,7 +143,7 @@ export default function MatrixExperience({ children, language, name, csrf, previ
 
   useEffect(() => {
     if (phase !== 'caught' && phase !== 'wake' && phase !== 'crossing') return;
-    const timer = setTimeout(() => setPhase(phase === 'caught' ? 'choice' : phase === 'wake' ? 'corridor' : 'inside'), phase === 'caught' ? 1400 : phase === 'wake' ? 2400 : 1500);
+    const timer = setTimeout(() => setPhase(phase === 'caught' ? 'choice' : phase === 'wake' ? 'corridor' : 'inside'), phase === 'caught' ? 1400 : phase === 'wake' ? 900 : 1500);
     return () => clearTimeout(timer);
   }, [phase]);
 

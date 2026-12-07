@@ -1,26 +1,9 @@
 /* The profile, corridor and room share one continuous camera journey. */
-.matrix-phase-wake .matrix-original {
-  visibility: visible; position: fixed; inset: 0; z-index: 102;
-  pointer-events: none; overflow: hidden; background: var(--background);
-  transform-origin: 50% 42%; animation: matrix-page-passage 2.4s cubic-bezier(.7,0,.2,1) both;
-}
-.matrix-phase-wake .matrix-original .intro h1 { color: #a6ffbe; text-shadow: 3px 0 #ff465e70, -3px 0 #00ffad80; }
-.matrix-phase-wake .matrix-original .intro-text { color: #55d984; }
-.matrix-phase-wake .matrix-original::after {
-  content: '0101  ア イ ウ  1010  /  0011  カ キ ク  0101'; position: absolute; inset: 0;
-  color: #74ffa2; background: repeating-linear-gradient(0deg,#032a1699 0 1px,transparent 1px 5px);
-  font: 20px/2 monospace; letter-spacing: 12px; word-break: break-all;
-  mix-blend-mode: screen; animation: matrix-code-surface 2.4s both;
-}
-@keyframes matrix-page-passage {
-  0% { transform: perspective(900px) translateZ(0); opacity: 1; clip-path: inset(0); }
-  24% { transform: perspective(900px) rotateX(3deg) rotateY(-5deg) scale(.96); filter: contrast(1.6); clip-path: inset(0); }
-  48% { transform: perspective(900px) rotateX(7deg) rotateY(5deg) scale(1.08); opacity: .9; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 52%,44% 52%,44% 32%,56% 32%,56% 68%,44% 68%,44% 52%,0 52%); }
-  82%,100% { transform: perspective(900px) translateZ(650px) rotateX(-4deg); opacity: 0; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 52%,12% 52%,12% 0,88% 0,88% 100%,12% 100%,12% 52%,0 52%); }
-}
-@keyframes matrix-code-surface { 0% {opacity:0} 22%{opacity:.9} 45%{opacity:.4} 64%,100%{opacity:1} }
-.matrix-wake-message { top: 76%; animation: matrix-wake-caption 2.4s both; }
-@keyframes matrix-wake-caption { 0%,35%{opacity:0} 55%,80%{opacity:1} 100%{opacity:0} }
+/* A quiet fade from the choice screen into the corridor. */
+.matrix-phase-wake .matrix-corridor,
+.matrix-phase-wake .matrix-rain { animation: matrix-corridor-reveal .9s ease-out both; }
+.matrix-wake-message { display: none; }
+@keyframes matrix-corridor-reveal { from { opacity: 0; } to { opacity: 1; } }
 .matrix-camera { position: absolute; inset: -2%; perspective: 700px; transform-style: preserve-3d; transform: translate(var(--look-x,0px),var(--look-y,0px)); transition: transform 1.2s ease-out; }
 .matrix-floor,.matrix-ceiling,.matrix-wall,.matrix-overhead-light,.matrix-floor-beam {pointer-events:none}
 .matrix-corridor { background: radial-gradient(ellipse at 50% 47%,#14231c,#040a07 42%,#000 85%); }
@@ -90,9 +73,8 @@
   .matrix-phase-inside .matrix-bottom{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){
-  .matrix-phase-wake .matrix-original{animation:matrix-rain-out .3s both}
-  .matrix-phase-wake .matrix-original::after{animation:none;opacity:0}
   .matrix-phase-crossing .matrix-corridor{animation:matrix-rain-out .3s both}
   .matrix-phase-corridor .matrix-corridor,.matrix-fog,.matrix-echo-text{animation:none}
+  .matrix-phase-wake .matrix-corridor,.matrix-phase-wake .matrix-rain{animation:none}
   .matrix-camera{transition:none}
 }
