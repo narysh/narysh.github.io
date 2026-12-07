@@ -3,7 +3,7 @@ services:
     name: narysh-magic
     runtime: docker
     plan: free
-    branch: magic-matrix
+    branch: magic-casino
     autoDeployTrigger: off
     healthCheckPath: /
     envVars:
