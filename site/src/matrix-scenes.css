@@ -1,21 +1,24 @@
 /* The profile, corridor and room share one continuous camera journey. */
-/* A quiet fade from the choice screen into the corridor. */
-.matrix-phase-wake .matrix-corridor,
-.matrix-phase-wake .matrix-rain { animation: matrix-corridor-reveal .9s ease-out both; }
-.matrix-wake-message { display: none; }
+/* Keep the door stationary; only fade the corridor into view. */
+.matrix-camera { position: absolute; inset: 0; perspective: 700px; transform-style: flat; }
+.matrix-phase-corridor .matrix-corridor { animation: matrix-corridor-reveal .55s ease-out both; }
+.matrix-rain { opacity: .68; }
+.matrix-phase-corridor .matrix-rain { animation: matrix-rain-reveal .55s ease-out both; }
 @keyframes matrix-corridor-reveal { from { opacity: 0; } to { opacity: 1; } }
-.matrix-camera { position: absolute; inset: -2%; perspective: 700px; transform-style: preserve-3d; transform: translate(var(--look-x,0px),var(--look-y,0px)); transition: transform 1.2s ease-out; }
+@keyframes matrix-rain-reveal { from { opacity: 0; } to { opacity: .68; } }
+.matrix-door-frame { z-index: 3; }
+.matrix-door { backface-visibility: hidden; transition: transform .85s cubic-bezier(.3,.7,.2,1); }
+.matrix-door-open .matrix-door {transform:rotateY(-78deg)}
+.matrix-door-light { pointer-events: none; }
 .matrix-floor,.matrix-ceiling,.matrix-wall,.matrix-overhead-light,.matrix-floor-beam {pointer-events:none}
 .matrix-corridor { background: radial-gradient(ellipse at 50% 47%,#14231c,#040a07 42%,#000 85%); }
-.matrix-phase-corridor .matrix-corridor { animation: matrix-dolly 9s ease-out both; }
-@keyframes matrix-dolly { from{transform:scale(.94)} to{transform:scale(1.04)} }
 .matrix-floor,.matrix-ceiling { background-image: linear-gradient(#33483b44 1px,transparent 1px),linear-gradient(90deg,#33483b44 1px,transparent 1px); background-size: 110px 110px; }
 .matrix-wall { background: repeating-linear-gradient(90deg,transparent 0 130px,#46554a22 130px 132px),linear-gradient(90deg,#010302,#101a14); }
 .matrix-overhead-light { position: absolute; top: 15%; left: 44%; width: 12%; height: 3px; background: #d7ecdf; box-shadow: 0 0 15px #c6ffe080,0 30px 90px 20px #c6ffe018; }
 .matrix-floor-beam { position: absolute; top: 60%; left: 34%; width: 32%; height: 44%; background: linear-gradient(#e4fff136,transparent); clip-path: polygon(40% 0,60% 0,100% 100%,0 100%); opacity: .35; }
 .matrix-door-frame { border-color:#698674; box-shadow: 0 0 3px #a4d5b9,0 0 75px #d1ffe81c; background:#edfff3; }
 .matrix-door { background:linear-gradient(100deg,#090e0b,#17221b 70%,#1d2921); }
-.matrix-door-light { background:#f0fff4; box-shadow:0 0 110px #d8ffe78c; }
+.matrix-door-light { background:#b7cfc0; box-shadow:0 0 75px #d8ffe747; }
 .matrix-door-label { color:#b5c8bc; }
 .matrix-fog { position:absolute; pointer-events:none; inset:55% -20% -15%; background:radial-gradient(ellipse at 40% 65%,#90b49c24,transparent 60%); animation:matrix-fog-drift 18s ease-in-out infinite alternate; }
 @keyframes matrix-fog-drift { from{transform:translateX(-6%)} to{transform:translateX(6%)} }

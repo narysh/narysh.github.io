@@ -4,7 +4,7 @@ import './matrix.css';
 import './matrix-scenes.css';
 
 type Choice = 'red' | 'blue';
-type Phase = 'calm' | 'glitch' | 'contact' | 'caught' | 'choice' | 'wake' | 'corridor' | 'crossing' | 'inside' | 'blue';
+type Phase = 'calm' | 'glitch' | 'contact' | 'caught' | 'choice' | 'corridor' | 'crossing' | 'inside' | 'blue';
 
 function MonitorRoom({ name, ru }: { name: string; ru: boolean }) {
   const [synced, setSynced] = useState(false);
@@ -40,7 +40,7 @@ function MonitorRoom({ name, ru }: { name: string; ru: boolean }) {
   </div>;
 }
 
-function CodeRain({ opening }: { opening: boolean }) {
+function CodeRain() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = canvas.current;
@@ -49,7 +49,6 @@ function CodeRain({ opening }: { opening: boolean }) {
     if (!context) return;
     let width = innerWidth, height = innerHeight;
     let drops: number[] = [], animation = 0, last = 0;
-    const pointer = { x: width * .5, y: height * .48 };
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const resize = () => {
       width = innerWidth; height = innerHeight;
@@ -59,14 +58,20 @@ function CodeRain({ opening }: { opening: boolean }) {
       drops = Array.from({ length: Math.ceil(width / 18) }, () => Math.random() * height / 20);
       context.fillStyle = '#010804'; context.fillRect(0, 0, width, height);
     };
-    const move = (event: PointerEvent) => { pointer.x = event.clientX; pointer.y = event.clientY; };
+    const resetLight = () => { element.style.maskImage = ''; };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      const radius = Math.min(290, width * .48);
+      element.style.maskImage = `radial-gradient(circle ${radius}px at ${event.clientX}px ${event.clientY}px, transparent 0%, transparent 35%, black 100%)`;
+    };
+    const leave = (event: PointerEvent) => { if (!event.relatedTarget) resetLight(); };
     const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ012345789Z:=<>/';
     const draw = (now: number) => {
       animation = requestAnimationFrame(draw);
       if (document.hidden || now - last < (reduced ? 150 : 34)) return;
       last = now;
       context.globalCompositeOperation = 'source-over';
-      context.fillStyle = opening ? 'rgba(0,8,3,.12)' : 'rgba(0,8,3,.18)';
+      context.fillStyle = 'rgba(0,8,3,.12)';
       context.fillRect(0, 0, width, height);
       context.font = '15px monospace';
       drops.forEach((value, i) => {
@@ -76,17 +81,17 @@ function CodeRain({ opening }: { opening: boolean }) {
         if (y > height && Math.random() > .975) drops[i] = -Math.random() * 20;
         else drops[i] += reduced ? .2 : .55 + (i % 5) * .14;
       });
-      if (opening) {
-        const hole = context.createRadialGradient(pointer.x, pointer.y, 30, pointer.x, pointer.y, Math.min(290, width * .48));
-        hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(.55, 'rgba(0,0,0,.98)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
-        context.globalCompositeOperation = 'destination-out'; context.fillStyle = hole;
-        context.fillRect(0, 0, width, height); context.globalCompositeOperation = 'source-over';
-      }
     };
     resize(); animation = requestAnimationFrame(draw);
     window.addEventListener('resize', resize); window.addEventListener('pointermove', move, { passive: true });
-    return () => { cancelAnimationFrame(animation); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', move); };
-  }, [opening]);
+    window.addEventListener('pointerout', leave); window.addEventListener('blur', resetLight);
+    document.addEventListener('pointerleave', resetLight); document.addEventListener('visibilitychange', resetLight);
+    return () => {
+      cancelAnimationFrame(animation); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerout', leave); window.removeEventListener('blur', resetLight);
+      document.removeEventListener('pointerleave', resetLight); document.removeEventListener('visibilitychange', resetLight);
+    };
+  }, []);
   return <canvas className="matrix-rain" ref={canvas} aria-hidden="true" />;
 }
 
@@ -103,6 +108,7 @@ export default function MatrixExperience({ children, language, name, csrf, previ
   const [error, setError] = useState('');
   const [replayKey, setReplayKey] = useState(0);
   const [doorOpen, setDoorOpen] = useState(false);
+  const [doorReady, setDoorReady] = useState(false);
   const [blueFlash, setBlueFlash] = useState(false);
   const firstName = name.trim().split(/\s+/)[0] || name;
   const motionOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -117,6 +123,12 @@ export default function MatrixExperience({ children, language, name, csrf, previ
     const contact = setTimeout(() => setPhase('contact'), 2300);
     return () => { clearTimeout(glitch); clearTimeout(contact); };
   }, [replayKey]);
+
+  useEffect(() => {
+    if (!doorOpen) { setDoorReady(false); return; }
+    const timer = setTimeout(() => setDoorReady(true), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900);
+    return () => clearTimeout(timer);
+  }, [doorOpen]);
 
   useEffect(() => {
     if (phase !== 'contact') return;
@@ -142,8 +154,8 @@ export default function MatrixExperience({ children, language, name, csrf, previ
   }, [phase, armed]);
 
   useEffect(() => {
-    if (phase !== 'caught' && phase !== 'wake' && phase !== 'crossing') return;
-    const timer = setTimeout(() => setPhase(phase === 'caught' ? 'choice' : phase === 'wake' ? 'corridor' : 'inside'), phase === 'caught' ? 1400 : phase === 'wake' ? 900 : 1500);
+    if (phase !== 'caught' && phase !== 'crossing') return;
+    const timer = setTimeout(() => setPhase(phase === 'caught' ? 'choice' : 'inside'), phase === 'caught' ? 1400 : 1500);
     return () => clearTimeout(timer);
   }, [phase]);
 
@@ -164,14 +176,14 @@ export default function MatrixExperience({ children, language, name, csrf, previ
     try {
       const response = await fetch('/api/magic/choice', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ choice }) });
       if (!response.ok) throw new Error('Choice not saved');
-      setPrevious(choice); setDoorOpen(false); setPhase(choice === 'red' ? 'wake' : 'blue');
+      setPrevious(choice); setDoorOpen(false); setDoorReady(false); setPhase(choice === 'red' ? 'corridor' : 'blue');
       window.scrollTo({ top: 0, behavior: 'instant' });
     } catch { setError(ru ? 'Не удалось сохранить выбор. Попробуй ещё раз.' : 'Could not save your choice. Please try again.'); }
     finally { setSaving(false); }
   }
   function replay() { setDoorOpen(false); setBlueFlash(false); setPhase('calm'); setTyped(''); setArmed(false); setReplayKey(value => value + 1); window.scrollTo({ top: 0, behavior: 'instant' }); }
   const fullScreen = !['calm', 'glitch', 'blue'].includes(phase);
-  const isRed = ['wake', 'corridor', 'crossing'].includes(phase);
+  const isRed = ['corridor', 'crossing'].includes(phase);
 
   useEffect(() => {
     if (!fullScreen) return;
@@ -182,11 +194,7 @@ export default function MatrixExperience({ children, language, name, csrf, previ
 
   return <div className={`matrix-experience matrix-phase-${phase}`}>
     <div className={`matrix-original${phase === 'glitch' ? ' matrix-glitch' : ''}`} inert={fullScreen}>{children(blueFlash)}</div>
-    {fullScreen && <section className="matrix-screen" ref={screen} tabIndex={-1} onPointerMove={event => {
-      if (phase !== 'corridor' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      event.currentTarget.style.setProperty('--look-x', `${(event.clientX / innerWidth - .5) * 12}px`);
-      event.currentTarget.style.setProperty('--look-y', `${(event.clientY / innerHeight - .5) * 8}px`);
-    }} aria-label={ru ? 'Матрица' : 'The Matrix'}>
+    {fullScreen && <section className="matrix-screen" ref={screen} tabIndex={-1} aria-label={ru ? 'Матрица' : 'The Matrix'}>
       {isRed && <>
         <div className="matrix-corridor">
           <div className="matrix-camera">
@@ -195,13 +203,13 @@ export default function MatrixExperience({ children, language, name, csrf, previ
           <div className="matrix-overhead-light" /><div className="matrix-floor-beam" />
           <div className={`matrix-door-frame${doorOpen ? ' matrix-door-open' : ''}`} inert={phase === 'crossing'}>
             <div className="matrix-door-light" />
-            <button type="button" className="matrix-door" onClick={() => setDoorOpen(true)} disabled={doorOpen || phase === 'wake'} aria-label={doorOpen ? (ru ? 'Дверь открыта' : 'Door is open') : (ru ? `Открыть дверь ${name}` : `Open ${name}'s door`)}><span className="matrix-door-label">{name}</span><span className="matrix-door-handle" /></button>
-            {doorOpen && <button className="matrix-enter" type="button" onClick={() => setPhase('crossing')}>{ru ? 'Войти' : 'Enter'}</button>}
+            <button type="button" className="matrix-door" onClick={() => setDoorOpen(true)} disabled={doorOpen} aria-label={doorOpen ? (ru ? 'Дверь открыта' : 'Door is open') : (ru ? `Открыть дверь ${name}` : `Open ${name}'s door`)}><span className="matrix-door-label">{name}</span><span className="matrix-door-handle" /></button>
+            {doorReady && <button className="matrix-enter" type="button" onClick={() => setPhase('crossing')}>{ru ? 'Войти' : 'Enter'}</button>}
           </div>
           </div>
           <div className="matrix-fog" aria-hidden="true" />
         </div>
-        <CodeRain opening={phase !== 'wake'} />
+        <CodeRain />
       </>}
       {phase === 'crossing' && <div className="matrix-white-flash" aria-hidden="true" />}
       <div className="matrix-scanlines" aria-hidden="true" />
@@ -216,7 +224,6 @@ export default function MatrixExperience({ children, language, name, csrf, previ
         </div>
         <p className="matrix-save-status" role="status">{saving ? (ru ? 'Запоминаю твой выбор…' : 'Remembering your choice…') : error}</p>
       </div>}
-      {phase === 'wake' && <p className="matrix-wake-message">{ru ? 'По ту сторону.' : 'The other side.'}</p>}
       {phase === 'corridor' && <div className="matrix-corridor-caption"><p>{doorOpen ? (ru ? 'Дверь открыта.' : 'The door is open.') : (ru ? 'Твоя дверь уже здесь.' : 'Your door is already here.')}</p><span>{doorOpen ? (ru ? 'Нажми «Войти», чтобы пройти дальше.' : 'Select Enter to continue.') : (ru ? 'Води курсором, чтобы раздвинуть код. Нажми на дверь.' : 'Move your cursor to part the code. Click the door.')}</span></div>}
       {phase === 'inside' && <MonitorRoom name={name} ru={ru} />}
       {(phase === 'corridor' || phase === 'inside') && <footer className="matrix-bottom"><span>{ru ? 'Красная таблетка · выбор сохранён' : 'Red pill · choice saved'}</span><button type="button" onClick={replay}>{ru ? 'Изменить выбор' : 'Choose again'}</button><a href={ru ? '/' : '/?lang=en'}>{ru ? 'На главную' : 'Home'}</a></footer>}
