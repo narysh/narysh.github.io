@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: narysh-magic
+    runtime: docker
+    plan: free
+    branch: magic-matrix
+    autoDeployTrigger: off
+    healthCheckPath: /
+    envVars:
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: YANDEX_CLIENT_ID
+        sync: false
+      - key: YANDEX_CLIENT_SECRET
+        sync: false
+      - key: YANDEX_REDIRECT_URI
+        sync: false
