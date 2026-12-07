@@ -1,10 +1,44 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Language } from './content';
 import './matrix.css';
 import './matrix-scenes.css';
 
 type Choice = 'red' | 'blue';
 type Phase = 'calm' | 'glitch' | 'contact' | 'caught' | 'choice' | 'wake' | 'corridor' | 'crossing' | 'inside' | 'blue';
+
+function MonitorRoom({ name, ru }: { name: string; ru: boolean }) {
+  const [synced, setSynced] = useState(false);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSynced(true), 2800);
+    return () => clearTimeout(timer);
+  }, []);
+  return <div className={`matrix-monitor-room${synced ? ' matrix-monitors-synced' : ''}${near ? ' matrix-monitor-close' : ''}`}>
+    <div className="matrix-monitor-floor" aria-hidden="true" />
+    <div className="matrix-monitor-wall">
+      {Array.from({ length: 7 }, (_, column) => <div className="matrix-monitor-column" key={column} style={{ '--column': column - 3, '--depth': `${(column - 3) ** 2 * 9}px` } as CSSProperties}>
+        {Array.from({ length: 5 }, (_, row) => {
+          const center = column === 3 && row === 2;
+          const variant = (column * 5 + row) % 3;
+          const display = <><span className="matrix-bank-glass">
+            <span className={`matrix-monitor-feed matrix-feed-${variant}`}>
+              {variant === 0 ? <><small>narysh /</small><b>{ru ? 'Сергей' : 'Sergey'}<br />{ru ? 'Нарышев.' : 'Naryshev.'}</b><i /><i /><em>Weather App · Rust</em></>
+                : variant === 1 ? <span className="matrix-mini-code">アイウエ 0101<br />101 カキ 001<br />スセソ 11010<br />0101 ナニヌ<br />タチツ 0101</span>
+                : <><small>{ru ? 'ТЫ РЕШАЕШЬ' : 'YOUR CHOICE'}</small><span className="matrix-mini-pills"><i /><i /></span><em>{ru ? 'Остаться / проснуться' : 'Stay / wake up'}</em></>}
+            </span>
+            <span className="matrix-monitor-identity"><small>{center ? (ru ? 'Подключение установлено' : 'Connection established') : 'SIGNAL LOCKED'}</small><strong>{name}</strong><span>▍</span></span>
+          </span><span className="matrix-bank-led" /></>;
+          const style = { '--sync-delay': `${(Math.abs(column - 3) + Math.abs(row - 2)) * 150}ms` } as CSSProperties;
+          return center
+            ? <button className="matrix-bank-monitor matrix-main-monitor" key={row} style={style} type="button" disabled={near} onClick={() => { setSynced(true); setNear(true); }} aria-label={ru ? 'Подойти к центральному монитору' : 'Approach the central monitor'}>{display}</button>
+            : <div className="matrix-bank-monitor" key={row} style={style} aria-hidden="true">{display}</div>;
+        })}
+      </div>)}
+    </div>
+    <div className="matrix-monitor-vignette" aria-hidden="true" />
+    <div className="matrix-monitor-caption"><p aria-live="polite">{near ? (ru ? `Добро пожаловать, ${name.trim().split(/\s+/)[0]}.` : `Welcome, ${name.trim().split(/\s+/)[0]}.`) : (ru ? 'Нажми на центральный экран.' : 'Select the central screen.')}</p><a href={ru ? '/' : '/?lang=en'}>{ru ? 'Вернуться к визитке' : 'Back to the profile'}</a></div>
+  </div>;
+}
 
 function CodeRain({ opening }: { opening: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -69,7 +103,6 @@ export default function MatrixExperience({ children, language, name, csrf, previ
   const [error, setError] = useState('');
   const [replayKey, setReplayKey] = useState(0);
   const [doorOpen, setDoorOpen] = useState(false);
-  const [nearMonitor, setNearMonitor] = useState(false);
   const [blueFlash, setBlueFlash] = useState(false);
   const firstName = name.trim().split(/\s+/)[0] || name;
   const motionOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -131,12 +164,12 @@ export default function MatrixExperience({ children, language, name, csrf, previ
     try {
       const response = await fetch('/api/magic/choice', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ choice }) });
       if (!response.ok) throw new Error('Choice not saved');
-      setPrevious(choice); setDoorOpen(false); setNearMonitor(false); setPhase(choice === 'red' ? 'wake' : 'blue');
+      setPrevious(choice); setDoorOpen(false); setPhase(choice === 'red' ? 'wake' : 'blue');
       window.scrollTo({ top: 0, behavior: 'instant' });
     } catch { setError(ru ? 'Не удалось сохранить выбор. Попробуй ещё раз.' : 'Could not save your choice. Please try again.'); }
     finally { setSaving(false); }
   }
-  function replay() { setDoorOpen(false); setNearMonitor(false); setBlueFlash(false); setPhase('calm'); setTyped(''); setArmed(false); setReplayKey(value => value + 1); window.scrollTo({ top: 0, behavior: 'instant' }); }
+  function replay() { setDoorOpen(false); setBlueFlash(false); setPhase('calm'); setTyped(''); setArmed(false); setReplayKey(value => value + 1); window.scrollTo({ top: 0, behavior: 'instant' }); }
   const fullScreen = !['calm', 'glitch', 'blue'].includes(phase);
   const isRed = ['wake', 'corridor', 'crossing'].includes(phase);
 
@@ -185,20 +218,7 @@ export default function MatrixExperience({ children, language, name, csrf, previ
       </div>}
       {phase === 'wake' && <p className="matrix-wake-message">{ru ? 'По ту сторону.' : 'The other side.'}</p>}
       {phase === 'corridor' && <div className="matrix-corridor-caption"><p>{doorOpen ? (ru ? 'Дверь открыта.' : 'The door is open.') : (ru ? 'Твоя дверь уже здесь.' : 'Your door is already here.')}</p><span>{doorOpen ? (ru ? 'Нажми «Войти», чтобы пройти дальше.' : 'Select Enter to continue.') : (ru ? 'Води курсором, чтобы раздвинуть код. Нажми на дверь.' : 'Move your cursor to part the code. Click the door.')}</span></div>}
-      {phase === 'inside' && <div className={`matrix-white-room${nearMonitor ? ' matrix-room-near' : ''}`}>
-        <div className="matrix-room-horizon" aria-hidden="true" />
-        <div className="matrix-room-set">
-          <div className="matrix-armchair" aria-hidden="true"><div className="matrix-chair-back" /><div className="matrix-chair-seat" /><div className="matrix-chair-arm matrix-chair-arm-left" /><div className="matrix-chair-arm matrix-chair-arm-right" /><div className="matrix-chair-foot" /></div>
-          <div className="matrix-tv-station">
-            <button type="button" className="matrix-crt" onClick={() => setNearMonitor(true)} disabled={nearMonitor} aria-label={ru ? 'Подойти к монитору' : 'Approach the monitor'}>
-              <span className="matrix-crt-glass"><span className="matrix-crt-content"><span className="matrix-crt-label">{nearMonitor ? (ru ? 'Подключение установлено' : 'Connection established') : 'SIGNAL FOUND'}</span><strong>{nearMonitor ? name : (ru ? 'Ты на месте.' : 'You made it.')}</strong><span>{nearMonitor ? (ru ? 'Добро пожаловать по ту сторону.' : 'Welcome to the other side.') : (ru ? 'Нажми, чтобы подойти' : 'Select to approach')}</span><span className="matrix-crt-cursor">▍</span></span></span>
-              <span className="matrix-tv-controls" aria-hidden="true"><i /><i /><span /></span>
-            </button>
-            <div className="matrix-tv-neck" aria-hidden="true" /><div className="matrix-tv-base" aria-hidden="true" />
-          </div>
-        </div>
-        <div className="matrix-room-caption"><p>{nearMonitor ? (ru ? `Добро пожаловать, ${firstName}.` : `Welcome, ${firstName}.`) : (ru ? 'Здесь тихо.' : 'It is quiet here.')}</p><a className="matrix-home" href={ru ? '/' : '/?lang=en'}>{ru ? 'Вернуться к визитке' : 'Back to the profile'}</a></div>
-      </div>}
+      {phase === 'inside' && <MonitorRoom name={name} ru={ru} />}
       {(phase === 'corridor' || phase === 'inside') && <footer className="matrix-bottom"><span>{ru ? 'Красная таблетка · выбор сохранён' : 'Red pill · choice saved'}</span><button type="button" onClick={replay}>{ru ? 'Изменить выбор' : 'Choose again'}</button><a href={ru ? '/' : '/?lang=en'}>{ru ? 'На главную' : 'Home'}</a></footer>}
     </section>}
     {phase === 'blue' && <div className="matrix-blue-note"><span>{ru ? 'Ты здесь не был.' : 'You were never here.'}</span><button type="button" onClick={replay}>{ru ? 'Зайти снова' : 'Go back in'}</button><button type="button" onClick={() => void onLogout()}>{ru ? 'Выйти' : 'Sign out'}</button></div>}
