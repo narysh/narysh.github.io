@@ -144,10 +144,9 @@ export default function MatrixExperience({ children, language, name, csrf, previ
         <div className={`matrix-corridor${phase === 'inside' ? ' matrix-inside' : ''}`}>
           <div className="matrix-floor" /><div className="matrix-ceiling" />
           <div className="matrix-wall matrix-wall-left" /><div className="matrix-wall matrix-wall-right" />
-          {Array.from({ length: 8 }, (_, index) => <div key={index} className={`matrix-side-door matrix-side-door-${index}`}><span>{String(index + 1).padStart(2, '0')}</span></div>)}
           <div className={`matrix-door-frame${doorOpen ? ' matrix-door-open' : ''}`} inert={phase === 'inside'}>
             <div className="matrix-door-light" />
-            <button type="button" className="matrix-door" onClick={() => setDoorOpen(true)} aria-label={ru ? `Открыть дверь ${name}` : `Open ${name}'s door`}><span className="matrix-door-label">{name}</span><span className="matrix-door-handle" /></button>
+            <button type="button" className="matrix-door" onClick={() => setDoorOpen(true)} disabled={doorOpen || phase === 'wake'} aria-label={doorOpen ? (ru ? 'Дверь открыта' : 'Door is open') : (ru ? `Открыть дверь ${name}` : `Open ${name}'s door`)}><span className="matrix-door-label">{name}</span><span className="matrix-door-handle" /></button>
             {doorOpen && <button className="matrix-enter" type="button" onClick={() => setPhase('inside')}>{ru ? 'Войти' : 'Enter'}</button>}
           </div>
         </div>
@@ -166,8 +165,8 @@ export default function MatrixExperience({ children, language, name, csrf, previ
         <p className="matrix-save-status" role="status">{saving ? (ru ? 'Запоминаю твой выбор…' : 'Remembering your choice…') : error}</p>
       </div>}
       {phase === 'wake' && <p className="matrix-wake-message">{ru ? 'По ту сторону.' : 'The other side.'}</p>}
-      {phase === 'corridor' && <div className="matrix-corridor-caption"><p>{doorOpen ? (ru ? 'Дверь открыта.' : 'The door is open.') : (ru ? 'Твоя дверь уже здесь.' : 'Your door is already here.')}</p><span>{ru ? 'Води курсором, чтобы раздвинуть код. Нажми на дверь.' : 'Move your cursor to part the code. Click the door.'}</span></div>}
-      {phase === 'inside' && <div className="matrix-arrival"><p className="matrix-kicker">{ru ? 'Связь установлена' : 'Connection established'}</p><h1>{ru ? `Добро пожаловать, ${firstName}.` : `Welcome, ${firstName}.`}</h1><p>{ru ? 'Выбор сохранён. Когда вернёшься, я тебя вспомню.' : 'Your choice is saved. When you return, I will remember you.'}</p><button type="button" onClick={replay}>{ru ? 'Вернуться к началу' : 'Back to the beginning'}</button></div>}
+      {phase === 'corridor' && <div className="matrix-corridor-caption"><p>{doorOpen ? (ru ? 'Дверь открыта.' : 'The door is open.') : (ru ? 'Твоя дверь уже здесь.' : 'Your door is already here.')}</p><span>{doorOpen ? (ru ? 'Нажми «Войти», чтобы пройти дальше.' : 'Select Enter to continue.') : (ru ? 'Води курсором, чтобы раздвинуть код. Нажми на дверь.' : 'Move your cursor to part the code. Click the door.')}</span></div>}
+      {phase === 'inside' && <div className="matrix-arrival"><p className="matrix-kicker">{ru ? 'Связь установлена' : 'Connection established'}</p><h1>{ru ? `Добро пожаловать, ${firstName}.` : `Welcome, ${firstName}.`}</h1><p>{ru ? 'Выбор сохранён. Когда вернёшься, я тебя вспомню.' : 'Your choice is saved. When you return, I will remember you.'}</p><a className="matrix-home" href={ru ? '/' : '/?lang=en'}>{ru ? 'Вернуться к визитке' : 'Back to the profile'}</a></div>}
       {(phase === 'corridor' || phase === 'inside') && <footer className="matrix-bottom"><span>{ru ? 'Красная таблетка · выбор сохранён' : 'Red pill · choice saved'}</span><button type="button" onClick={replay}>{ru ? 'Изменить выбор' : 'Choose again'}</button><a href={ru ? '/' : '/?lang=en'}>{ru ? 'На главную' : 'Home'}</a></footer>}
     </section>}
     {phase === 'blue' && <div className="matrix-blue-note"><span>{ru ? 'Ты здесь не был.' : 'You were never here.'}</span><button type="button" onClick={replay}>{ru ? 'Зайти снова' : 'Go back in'}</button><button type="button" onClick={() => void onLogout()}>{ru ? 'Выйти' : 'Sign out'}</button></div>}
